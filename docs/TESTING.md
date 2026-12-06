@@ -13,10 +13,10 @@
 ## 執行指令
 
 ```bash
-# 單元與 API 測試（8 個檔案、81 項測試）
+# 單元與 API 測試（9 個檔案、112 項測試）
 npm run test:unit
 
-# 結帳、訂單、DB、庫存、回滾與綠界整合測試（12 項測試）
+# 結帳、訂單、DB、庫存、回滾與綠界整合測試、我的訂單篩選分頁（2 個檔案、25 項測試）
 npm run test:integration
 
 # 已另行啟動 http://localhost:3001 後，執行真實付款 E2E
@@ -142,6 +142,7 @@ Integration Test 中有兩層防護：
 | `tests/orders.test.js` | 建單、配送費、查詢與認證、模擬付款僅限測試環境 |
 | `tests/adminProducts.test.js` | 後台商品 CRUD 與權限、刪除仍在購物車中的商品、名稱驗證 |
 | `tests/adminOrders.test.js` | 後台訂單列表、詳情與篩選 |
+| `tests/orderListQuery.test.js` | 我的訂單列表 query 解析：status 允許值、page / limit 正整數與 50 上限、totalPages 計算（#7） |
 
 `tests/setup.js` 提供 `app`、`request`、`getAdminToken()` 與 `registerUser()` 等共用輔助。其中 `app` 來自 `tests/setup/testServer.js`，是已在 `127.0.0.1` 啟動的測試伺服器；新增 API 測試時請沿用，不要直接 `require('../app')`，否則在 macOS 上可能連到同埠的其他程式而隨機失敗。
 
@@ -162,6 +163,18 @@ Integration Test 中有兩層防護：
 | ECPay AIO 表單 | staging action、MerchantTradeNo、TotalAmount、ItemName、URL 與 CheckMacValue |
 | QueryTradeInfo | mock 已付（附有效 CheckMacValue）、未付、HTTP 錯誤；驗證 API 與 DB 狀態 |
 | QueryTradeInfo 驗證 | 簽章遭竄改、金額不符的「已付」回應皆回 500，訂單維持 pending |
+
+`tests/integration/order-list.integration.test.js`（#7）直接寫入 12 筆不同 `created_at` 的訂單與他人訂單，驗證 `GET /api/orders`：
+
+| 情境 | 主要斷言 |
+|------|----------|
+| 預設分頁 | 回傳最新 10 筆、順序由新到舊、`pagination` 正確 |
+| 翻頁 | `limit=5` 三頁串接後不重複、不遺漏 |
+| 超過最後一頁 | 回傳空陣列，`total` 不變 |
+| 篩選 + 分頁 | `total` 只計算符合狀態的訂單 |
+| 會員隔離 | 他人的 `failed` 訂單不會出現 |
+| limit 上限 | `limit=100` 以 50 計 |
+| 參數錯誤 | 無效 status、page、limit、重複參數皆回 400 `VALIDATION_ERROR` 且 `data: null` |
 
 ### 成功建單資料
 
