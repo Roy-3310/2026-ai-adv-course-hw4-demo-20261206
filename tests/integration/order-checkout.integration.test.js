@@ -313,6 +313,70 @@ describe('Order checkout integration flow', () => {
     ).get(member.user.id).count).toBe(2);
   });
 
+  it('persists the coupon snapshot and charges ECPay the discounted total', async () => {
+    const member = await registerMember('coupon-member@example.com');
+    await addProductToCart(member.token, primaryProduct.id, 2);
+
+    // Subtotal 1,400; SPRING10 takes 140 off, so the base fee is still charged
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({ ...ORDER_PAYLOAD, couponCode: 'spring10' });
+
+    expectEnvelope(response, 201);
+    expect(response.body.data).toMatchObject({
+      subtotal: 1400,
+      discount: 140,
+      coupon_code: 'SPRING10',
+      shipping_fee: 60 + 200 + 250,
+      total_amount: 1400 - 140 + 510
+    });
+
+    const persisted = db.prepare(
+      'SELECT subtotal, discount, coupon_code, shipping_fee, total_amount FROM orders WHERE id = ?'
+    ).get(response.body.data.id);
+    expect(persisted).toEqual({
+      subtotal: 1400,
+      discount: 140,
+      coupon_code: 'SPRING10',
+      shipping_fee: 510,
+      total_amount: 1770
+    });
+
+    const form = await request(app).get(`/ecpay/payment/${response.body.data.id}`);
+    expect(parseHiddenInputs(form.text).TotalAmount).toBe('1770');
+  });
+
+  it('leaves orders, stock and cart untouched when the coupon is rejected', async () => {
+    const member = await registerMember('coupon-rejected@example.com');
+    await addProductToCart(member.token, primaryProduct.id, 1);
+
+    // Subtotal 700 is below the FLOWER100 threshold of 800
+    for (const couponCode of ['FLOWER100', 'SUMMER50', 'NOPE']) {
+      const response = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${member.token}`)
+        .send({ ...ORDER_PAYLOAD, couponCode });
+
+      expectEnvelope(response, 400);
+      expect(response.body.data).toBeNull();
+      expect(response.body.error).toMatch(/^COUPON_/);
+    }
+
+    const invalidType = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({ ...ORDER_PAYLOAD, couponCode: 100 });
+    expectEnvelope(invalidType, 400);
+    expect(invalidType.body.error).toBe('VALIDATION_ERROR');
+
+    expect(db.prepare('SELECT COUNT(*) AS count FROM orders').get().count).toBe(0);
+    expect(db.prepare('SELECT stock FROM products WHERE id = ?').get(primaryProduct.id).stock).toBe(10);
+    expect(db.prepare('SELECT quantity FROM cart_items WHERE user_id = ?').all(member.user.id)).toEqual([
+      { quantity: 1 }
+    ]);
+  });
+
   it('builds a valid ECPay staging form with the persisted order total', async () => {
     const { order } = await createPendingOrder(primaryProduct, 'ecpay-form@example.com');
     const response = await request(app).get(`/ecpay/payment/${order.id}`);
