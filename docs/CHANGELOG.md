@@ -6,6 +6,7 @@
 
 ### Added
 - 結帳優惠碼（#1）：新增 `src/utils/coupon.js`（FLOWER100、SPRING10、SUMMER50 規則）；`POST /api/orders` 支援選填 `couponCode`，訂單新增 `discount`、`coupon_code` 欄位並在建單與詳情回應中回傳；免運門檻改以折扣後小計判斷；訂單詳情頁與後台訂單詳情顯示優惠折扣
+- 我的訂單篩選與分頁（#7）：`GET /api/orders` 支援 `status`（pending / paid / failed）、`page`（預設 1）、`limit`（預設 10，上限 50）；回應改為 `{ orders, pagination }`，無效參數回 400；新增 `src/utils/orderListQuery.js`；前台「我的訂單」頁加上上一頁／下一頁
 
 ### Changed
 - 抽出 `src/services/orderService.js`（訂單查詢、序列化與建單 transaction）與 `src/services/paymentService.js`（QueryTradeInfo 結果判斷與付款狀態更新）

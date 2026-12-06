@@ -35,6 +35,7 @@
 │   ├── utils/
 │   │   ├── ecpay.js                # 綠界 ECPay 工具：CheckMacValue 簽章、URL 編碼、AIO 表單產生、QueryTradeInfo 查詢
 │   │   ├── coupon.js               # 優惠碼純邏輯：FLOWER100 / SPRING10 / SUMMER50 規則、折扣計算
+│   │   ├── orderListQuery.js       # 我的訂單列表 query 解析：status 篩選、page / limit 驗證與上限、pagination 計算
 │   │   ├── shipping.js             # 配送費用純邏輯：基本運費、免運門檻、偏遠/急件附加費
 │   │   └── validators.js           # 共用輸入驗證：非空字串、選填字串、正整數
 │   ├── services/
@@ -101,7 +102,8 @@
     │   └── integrationGlobalSetup.mjs # 原 database.sqlite 雜湊守衛
     ├── integration/
     │   ├── helpers.js               # fixture、DB reset 與查詢輔助
-    │   └── order-checkout.integration.test.js # 結帳、DB、回滾、ECPay 整合測試
+    │   ├── order-checkout.integration.test.js # 結帳、DB、回滾、ECPay 整合測試
+    │   └── order-list.integration.test.js # 我的訂單篩選、分頁、排序與會員隔離
     ├── e2e/
     │   ├── global-setup.js          # 僅探測既有服務，不啟動伺服器
     │   └── ecpay-atm-payment.spec.js # UI 建單與綠界土地銀行付款 E2E
@@ -111,6 +113,7 @@
     │   ├── cancel-order.test.js     # Issue B：取消未付款訂單並回補庫存
     │   └── order-filter.test.js     # Issue C：我的訂單篩選與分頁
     ├── shipping.test.js            # Shipping 模組單元測試（13 項）
+    ├── orderListQuery.test.js      # 我的訂單列表 query 解析單元測試
     ├── auth.test.js                # 認證 API 測試
     ├── products.test.js            # 商品 API 測試
     ├── cart.test.js                # 購物車 API 測試

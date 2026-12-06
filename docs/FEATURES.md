@@ -308,9 +308,42 @@
 
 ### GET /api/orders — 訂單列表
 
-**行為描述**：回傳當前使用者的所有訂單，依建立時間降序排列。無分頁。
+**行為描述**：回傳當前使用者的訂單，可依狀態篩選並分頁，依建立時間由新到舊排列（同一秒建立時以寫入順序由新到舊）。只會回傳自己的訂單（#7）。
 
-**回應欄位**：id, order_no, subtotal, discount, coupon_code, shipping_fee, shipping_method, is_remote_area, is_express, total_amount, status, created_at
+**Query 參數**：
+
+| 參數 | 類型 | 預設 | 說明 |
+|------|------|------|------|
+| status | string | 無（全部） | `pending`、`paid`、`failed` 其中之一 |
+| page | integer | 1 | 正整數；超過最後一頁時回傳空陣列 |
+| limit | integer | 10 | 正整數，超過 50 以 50 計 |
+
+**業務邏輯**：參數解析放在純函式模組 `src/utils/orderListQuery.js`（`parseOrderListQuery()`、`buildPagination()`），查詢由 `orderService.listOrdersForUser(userId, { status, limit, offset })` 以 `user_id`（與選填 `status`）為條件計算 `total` 並取出該頁資料。
+
+**回應格式**（與 `GET /api/admin/orders` 一致）：
+
+```json
+{
+  "data": {
+    "orders": [ { "id": "...", "order_no": "...", "status": "paid", "created_at": "..." } ],
+    "pagination": { "page": 1, "limit": 10, "total": 12, "totalPages": 2 }
+  },
+  "error": null,
+  "message": "成功"
+}
+```
+
+**訂單欄位**：id, order_no, subtotal, discount, coupon_code, shipping_fee, shipping_method, is_remote_area, is_express, total_amount, status, created_at
+
+**錯誤碼**：
+
+| HTTP | error | 情境 |
+|------|-------|------|
+| 400 | VALIDATION_ERROR | `status` 不在允許值內 |
+| 400 | VALIDATION_ERROR | `page` 或 `limit` 不是正整數（0、負數、小數、非數字、重複帶入同一參數） |
+| 401 | UNAUTHORIZED | 未登入或 Token 無效 |
+
+**前台**：「我的訂單」頁（`/orders`）改讀 `data.orders` 與 `data.pagination`，訂單超過一頁時顯示上一頁／下一頁按鈕。
 
 ### GET /api/orders/:id — 訂單詳情
 
