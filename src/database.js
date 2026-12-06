@@ -62,6 +62,8 @@ function initializeDatabase() {
       shipping_method TEXT NOT NULL DEFAULT 'home_delivery',
       is_remote_area INTEGER NOT NULL DEFAULT 0,
       is_express INTEGER NOT NULL DEFAULT 0,
+      discount INTEGER NOT NULL DEFAULT 0,
+      coupon_code TEXT,
       total_amount INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'failed')),
 
@@ -96,7 +98,10 @@ function initializeDatabase() {
     ['shipping_fee', 'INTEGER NOT NULL DEFAULT 0'],
     ['shipping_method', "TEXT NOT NULL DEFAULT 'home_delivery'"],
     ['is_remote_area', 'INTEGER NOT NULL DEFAULT 0'],
-    ['is_express', 'INTEGER NOT NULL DEFAULT 0']
+    ['is_express', 'INTEGER NOT NULL DEFAULT 0'],
+    // Coupon snapshot columns
+    ['discount', 'INTEGER NOT NULL DEFAULT 0'],
+    ['coupon_code', 'TEXT']
   ];
 
   for (const [column, definition] of shippingColumns) {
