@@ -6,7 +6,7 @@ const router = express.Router();
 // Helper to render with front layout
 function renderFront(res, page, locals = {}) {
   res.render('pages/' + page, { layout: 'front', ...locals }, function (err, body) {
-    if (err) return res.status(500).send(err.message);
+    if (err) return res.req.next(err);
     res.render('layouts/front', { body, ...locals });
   });
 }
@@ -14,7 +14,7 @@ function renderFront(res, page, locals = {}) {
 // Helper to render with admin layout
 function renderAdmin(res, page, locals = {}) {
   res.render('pages/admin/' + page, locals, function (err, body) {
-    if (err) return res.status(500).send(err.message);
+    if (err) return res.req.next(err);
     res.render('layouts/admin', { body, ...locals });
   });
 }

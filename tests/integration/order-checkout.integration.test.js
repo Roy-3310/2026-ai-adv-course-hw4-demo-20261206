@@ -432,6 +432,15 @@ describe('Order checkout integration flow', () => {
         MerchantTradeNo: merchantTradeNo,
         TradeAmt: '1',
         TradeStatus: '1'
+      }),
+      // Paid result without any signature
+      `MerchantID=${ECPAY_CONFIG.merchantId}&MerchantTradeNo=${merchantTradeNo}&TradeAmt=${order.total_amount}&TradeStatus=1`,
+      // Valid signature but a different merchant trade number
+      signedTradeInfo({
+        MerchantID: ECPAY_CONFIG.merchantId,
+        MerchantTradeNo: 'OTHERTRADENO0001',
+        TradeAmt: String(order.total_amount),
+        TradeStatus: '1'
       })
     ];
 

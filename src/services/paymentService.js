@@ -12,7 +12,8 @@ function isTradePaid(order, tradeInfo, config = ECPAY_CONFIG) {
     return false;
   }
 
-  if (tradeInfo.CheckMacValue && !verifyCheckMacValue(tradeInfo, config.hashKey, config.hashIV)) {
+  // A paid result must always carry a valid signature; a missing one is rejected
+  if (!verifyCheckMacValue(tradeInfo, config.hashKey, config.hashIV)) {
     throw new Error('QueryTradeInfo CheckMacValue mismatch');
   }
 

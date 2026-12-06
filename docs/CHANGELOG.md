@@ -10,7 +10,16 @@
 - `postman_collection.json` 不進版控（列入 `.gitignore`），需要時以 `npm run postman` 產生；路由變更後只需以 `npm run openapi` 同步 `openapi.json`。`docs/TESTING.md` 補上產生與匯入步驟
 - `scripts/generate-postman.js` 產生結果固定，同一份 OpenAPI 重跑不再出現亂數差異
 
+### Security
+- `GET /api/orders/:id` 改以 `findOrderForUser` 查詢，他人訂單一律回 404（修正 IDOR）
+- 綠界 QueryTradeInfo 回應為已付款時一律驗證 CheckMacValue，缺少簽章視為驗證失敗
+- 正式環境（`NODE_ENV=production`）未設定 `ADMIN_PASSWORD` 時拒絕建立種子管理員；`ECPAY_ENV=production` 缺少綠界金鑰時拒絕啟動
+- 頁面渲染錯誤改交給 errorHandler，不再把 `err.message` 直接回給客戶端
+
 ### Fixed
+- 免運門檻改為「滿 1,500 元」（`>=`），與文件、前端一致；恢復被 skip 的 1,500 元邊界測試
+- `PATCH /api/cart/:itemId` 改用 `parsePositiveInteger`，0、負數、小數、非數字回 400 VALIDATION_ERROR，不再回 500 或寫入小數數量
+- 補上他人訂單 404、購物車 PATCH 無效數量與跨 session 404、QueryTradeInfo 缺簽章與訂單編號不符等測試；強化數個偏弱的斷言
 - 修正 macOS 上 Vitest 測試隨機失敗（401、200 或逾時）：supertest 自開的臨時伺服器綁在 `::`、卻連到 `127.0.0.1`，可能連到同埠的其他程式。新增 `tests/setup/testServer.js` 先在 `127.0.0.1` 開好伺服器，Unit、Integration 與驗收測試皆改用它
 
 ## [1.2.0] - 2026-10-06

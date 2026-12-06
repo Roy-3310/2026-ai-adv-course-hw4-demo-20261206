@@ -114,6 +114,10 @@ function initializeDatabase() {
 
 function seedAdminUser() {
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@hexschool.com';
+  // Never seed the public default password in production
+  if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
+    throw new Error('ADMIN_PASSWORD must be set in production');
+  }
   const adminPassword = process.env.ADMIN_PASSWORD || '12345678';
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);

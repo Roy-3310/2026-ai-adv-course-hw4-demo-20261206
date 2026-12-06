@@ -345,10 +345,11 @@ router.get('/', (req, res) => {
  *                 message:
  *                   type: string
  *       404:
- *         description: 訂單不存在
+ *         description: 訂單不存在或不屬於目前使用者
  */
 router.get('/:id', (req, res) => {
-  const order = findOrderById(req.params.id);
+  // Bind the lookup to the current user; other users' orders are treated as 404
+  const order = findOrderForUser(req.params.id, req.user.userId);
 
   if (!order) {
     return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });

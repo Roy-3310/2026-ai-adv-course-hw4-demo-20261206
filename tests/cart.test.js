@@ -24,7 +24,7 @@ describe('Cart API', () => {
     expect(res.body).toHaveProperty('message');
     expect(res.body.data).toHaveProperty('id');
     expect(res.body.data).toHaveProperty('product_id', productId);
-    expect(res.body.data).toHaveProperty('quantity');
+    expect(res.body.data).toHaveProperty('quantity', 1);
 
     cartItemId = res.body.data.id;
   });
@@ -108,6 +108,41 @@ describe('Cart API', () => {
       expect(res.body).toHaveProperty('data', null);
       expect(res.body).toHaveProperty('error', 'VALIDATION_ERROR');
     }
+  });
+
+  it('should reject non-positive-integer quantity on update', async () => {
+    const addRes = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', sessionId)
+      .send({ productId, quantity: 1 });
+    const itemId = addRes.body.data.id;
+
+    for (const quantity of [0, -1, 1.5, 0.01, 'abc', null, '', true, [3]]) {
+      const res = await request(app)
+        .patch(`/api/cart/${itemId}`)
+        .set('X-Session-Id', sessionId)
+        .send({ quantity });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty('data', null);
+      expect(res.body).toHaveProperty('error', 'VALIDATION_ERROR');
+    }
+  });
+
+  it("should return 404 when updating another session's cart item", async () => {
+    const addRes = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', sessionId)
+      .send({ productId, quantity: 1 });
+
+    const res = await request(app)
+      .patch(`/api/cart/${addRes.body.data.id}`)
+      .set('X-Session-Id', 'another-session-' + Date.now())
+      .send({ quantity: 2 });
+
+    expect(res.status).toBe(404);
+    expect(res.body).toHaveProperty('data', null);
+    expect(res.body).toHaveProperty('error', 'NOT_FOUND');
   });
 
   it('should merge the guest cart into the member cart on login', async () => {
